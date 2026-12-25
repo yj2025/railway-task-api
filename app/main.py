@@ -1,17 +1,26 @@
 from fastapi import FastAPI
 
+from app.config import (
+    APP_NAME,
+    APP_ENV,
+    APP_VERSION,
+    APP_DEBUG,
+)
+
 app = FastAPI(
-    title="Railway Task API",
+    title=APP_NAME,
     description="Railway Hands-on Lab",
-    version="0.1.0",
+    version=APP_VERSION,
+    debug=APP_DEBUG,
 )
 
 @app.get("/")
 def root():
     return {
         "message": "Hello Railway",
-        "service": "railway-task-api",
-        "version": "0.1.0",
+        "service": APP_NAME,
+        "version": APP_VERSION,
+        "environment": APP_ENV,
     }
 
 @app.get("/health")
