@@ -1,11 +1,13 @@
-from fastapi import FastAPI
+import logging
 
-from app.config import (
-    APP_NAME,
-    APP_ENV,
-    APP_VERSION,
-    APP_DEBUG,
-)
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.config import APP_DEBUG, APP_ENV, APP_NAME, APP_VERSION
+from app.database import engine
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title=APP_NAME,
@@ -13,6 +15,7 @@ app = FastAPI(
     version=APP_VERSION,
     debug=APP_DEBUG,
 )
+
 
 @app.get("/")
 def root():
@@ -23,6 +26,32 @@ def root():
         "environment": APP_ENV,
     }
 
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
+
+
+@app.get("/health/db")
+def database_health_check():
+    if engine is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database is not configured",
+        )
+
+    try:
+        with engine.connect() as connection:
+            result = connection.execute(text("SELECT 1")).scalar_one()
+
+        return {
+            "status": "ok",
+            "database": "connected",
+            "result": result,
+        }
+    except SQLAlchemyError as exc:
+        logger.error("Database health check failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        ) from None
