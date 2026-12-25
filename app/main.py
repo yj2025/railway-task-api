@@ -24,6 +24,7 @@ def root():
         "service": APP_NAME,
         "version": APP_VERSION,
         "environment": APP_ENV,
+        "release": "autodeploy-v1",
     }
 
 
