@@ -12,3 +12,4 @@ Railway hands-on lab using FastAPI & PostgreSQL.
 - Docker
 - Railway
 - GitHub
+## Railway Autodeploy Lab
