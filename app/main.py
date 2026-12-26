@@ -1,3 +1,4 @@
+# Temporary comment to exercise Railway's /app/** watch path.
 import logging
 from app.exceptions import register_exception_handlers
 from fastapi import Depends, FastAPI, HTTPException
