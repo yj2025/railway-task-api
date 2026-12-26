@@ -7,6 +7,11 @@ from sqlalchemy.exc import ArgumentError
 
 from app.config import DATABASE_URL
 
+from collections.abc import Generator
+
+from fastapi import HTTPException
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
 logger = logging.getLogger(__name__)
 
 
@@ -57,3 +62,33 @@ def create_db_engine() -> Engine | None:
 
 
 engine: Engine | None = create_db_engine()
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+SessionLocal = (
+    sessionmaker(
+        bind=engine,
+        autoflush=False,
+        expire_on_commit=False,
+    )
+    if engine is not None
+    else None
+)
+
+
+def get_db() -> Generator[Session, None, None]:
+    if SessionLocal is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Database is not configured",
+        )
+
+    with SessionLocal() as db:
+        try:
+            yield db
+        except Exception:
+            db.rollback()
+            raise
