@@ -1,9 +1,9 @@
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Task
-from app.schemas import TaskCreate, TaskUpdate
+from app.schemas import TaskCreate, TaskStatus, TaskUpdate
 
 
 def create_task(
@@ -18,10 +18,45 @@ def create_task(
 
     return task
 
-def get_tasks(db: Session) -> list[Task]:
-    statement = select(Task).order_by(Task.id)
 
-    return list(db.scalars(statement).all())
+def get_tasks(
+    db: Session,
+    *,
+    page: int,
+    page_size: int,
+    status: TaskStatus | None,
+    priority: int | None,
+    sort_by: str,
+    sort_order: str,
+) -> tuple[list[Task], int]:
+    conditions = []
+    if status is not None:
+        conditions.append(Task.status == status)
+    if priority is not None:
+        conditions.append(Task.priority == priority)
+
+    columns = {
+        "id": Task.id,
+        "priority": Task.priority,
+        "created_at": Task.created_at,
+        "updated_at": Task.updated_at,
+    }
+    column = columns[sort_by]
+    ordering = [column.desc() if sort_order == "desc" else column.asc()]
+    if sort_by != "id":
+        ordering.append(Task.id.asc())
+
+    total = db.scalar(
+        select(func.count()).select_from(Task).where(*conditions)
+    ) or 0
+    statement = (
+        select(Task)
+        .where(*conditions)
+        .order_by(*ordering)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+    return list(db.scalars(statement).all()), total
 
 
 def get_task(

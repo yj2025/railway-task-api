@@ -96,3 +96,11 @@ class TaskResponse(BaseModel):
     priority: int
     created_at: datetime
     updated_at: datetime
+
+
+class TaskPage(BaseModel):
+    items: list[TaskResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int

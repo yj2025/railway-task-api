@@ -1,10 +1,11 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
     Path,
+    Query,
     Response,
     status,
 )
@@ -14,7 +15,9 @@ from app import crud
 from app.database import get_db
 from app.schemas import (
     TaskCreate,
+    TaskPage,
     TaskResponse,
+    TaskStatus,
     TaskUpdate,
 )
 
@@ -39,9 +42,32 @@ def create_task(
     return crud.create_task(db, data)
 
 
-@router.get("", response_model=list[TaskResponse])
-def get_tasks(db: DbSession):
-    return crud.get_tasks(db)
+@router.get("", response_model=TaskPage)
+def get_tasks(
+    db: DbSession,
+    page: Annotated[int, Query(ge=1, le=100000)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
+    status: TaskStatus | None = None,
+    priority: Annotated[int | None, Query(ge=1, le=5)] = None,
+    sort_by: Literal["id", "priority", "created_at", "updated_at"] = "id",
+    sort_order: Literal["asc", "desc"] = "asc",
+):
+    items, total = crud.get_tasks(
+        db,
+        page=page,
+        page_size=page_size,
+        status=status,
+        priority=priority,
+        sort_by=sort_by,
+        sort_order=sort_order,
+    )
+    return TaskPage(
+        items=items,
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=(total + page_size - 1) // page_size,
+    )
 
 
 @router.get("/{task_id}", response_model=TaskResponse)
