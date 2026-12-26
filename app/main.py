@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import APP_DEBUG, APP_ENV, APP_NAME, APP_VERSION
 from app.database import engine
+from app.routers.tasks import router as tasks_router
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,7 @@ app = FastAPI(
     version=APP_VERSION,
     debug=APP_DEBUG,
 )
+app.include_router(tasks_router)
 
 
 @app.get("/")
