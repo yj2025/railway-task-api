@@ -1,5 +1,5 @@
 import logging
-
+from app.exceptions import register_exception_handlers
 from fastapi import FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -17,7 +17,7 @@ app = FastAPI(
     debug=APP_DEBUG,
 )
 app.include_router(tasks_router)
-
+register_exception_handlers(app)
 
 @app.get("/")
 def root():

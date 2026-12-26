@@ -1,10 +1,10 @@
-
 from typing import Annotated
 
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    Path,
     Response,
     status,
 )
@@ -14,10 +14,9 @@ from app import crud
 from app.database import get_db
 from app.schemas import (
     TaskCreate,
-    TaskUpdate,
     TaskResponse,
+    TaskUpdate,
 )
-
 
 router = APIRouter(
     prefix="/tasks",
@@ -25,6 +24,7 @@ router = APIRouter(
 )
 
 DbSession = Annotated[Session, Depends(get_db)]
+TaskId = Annotated[int, Path(ge=1)]
 
 
 @router.post(
@@ -45,7 +45,7 @@ def get_tasks(db: DbSession):
 
 
 @router.get("/{task_id}", response_model=TaskResponse)
-def get_task(task_id: int, db: DbSession):
+def get_task(task_id: TaskId, db: DbSession):
     task = crud.get_task(db, task_id)
 
     if task is None:
@@ -57,9 +57,13 @@ def get_task(task_id: int, db: DbSession):
     return task
 
 
-@router.patch("/{task_id}", response_model=TaskResponse)
+
+@router.patch(
+    "/{task_id}",
+    response_model=TaskResponse,
+)
 def update_task(
-    task_id: int,
+    task_id: TaskId,
     data: TaskUpdate,
     db: DbSession,
 ):
@@ -71,15 +75,6 @@ def update_task(
             detail="Task not found",
         )
 
-    changes = data.model_dump(exclude_unset=True)
-
-    for field in ("title", "status", "priority"):
-        if field in changes and changes[field] is None:
-            raise HTTPException(
-                status_code=422,
-                detail=f"{field} cannot be null",
-            )
-
     return crud.update_task(db, task, data)
 
 
@@ -87,7 +82,7 @@ def update_task(
     "/{task_id}",
     status_code=status.HTTP_204_NO_CONTENT,
 )
-def delete_task(task_id: int, db: DbSession):
+def delete_task(task_id: TaskId, db: DbSession):
     task = crud.get_task(db, task_id)
 
     if task is None:
