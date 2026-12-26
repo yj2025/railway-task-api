@@ -1,4 +1,5 @@
 import os
+import secrets
 import subprocess
 import sys
 
@@ -36,6 +37,9 @@ def configure_test_database():
 
 
 test_url = configure_test_database()
+os.environ["TASK_API_KEY"] = secrets.token_urlsafe(32)
+os.environ["APP_ENV"] = "development"
+os.environ.pop("RAILWAY_ENVIRONMENT_NAME", None)
 
 # The application constructs its engine at import time.
 from app.database import engine
@@ -77,6 +81,12 @@ def clean_tasks(migrate):
 
 
 @pytest.fixture
-def client(clean_tasks):
+def anonymous_client(clean_tasks):
     with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def client(clean_tasks):
+    with TestClient(app, headers={"X-API-Key": os.environ["TASK_API_KEY"]}) as test_client:
         yield test_client

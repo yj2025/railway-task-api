@@ -20,10 +20,12 @@ from app.schemas import (
     TaskStatus,
     TaskUpdate,
 )
+from app.security import require_api_key
 
 router = APIRouter(
     prefix="/tasks",
     tags=["Tasks"],
+    dependencies=[Depends(require_api_key)],
 )
 
 DbSession = Annotated[Session, Depends(get_db)]
