@@ -1,12 +1,13 @@
 import logging
 from app.exceptions import register_exception_handlers
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import APP_DEBUG, APP_ENV, APP_NAME, APP_VERSION
+from app.config import APP_DEBUG, APP_ENV, APP_NAME, APP_VERSION, IS_DEVELOPMENT
 from app.database import engine
 from app.routers.tasks import router as tasks_router
+from app.security import require_api_key
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,9 @@ app = FastAPI(
     description="Railway Hands-on Lab",
     version=APP_VERSION,
     debug=APP_DEBUG,
+    openapi_url="/openapi.json" if IS_DEVELOPMENT else None,
+    docs_url="/docs" if IS_DEVELOPMENT else None,
+    redoc_url="/redoc" if IS_DEVELOPMENT else None,
 )
 app.include_router(tasks_router)
 register_exception_handlers(app)
@@ -35,7 +39,7 @@ def health_check():
     return {"status": "ok"}
 
 
-@app.get("/health/db")
+@app.get("/health/db", dependencies=[Depends(require_api_key)])
 def database_health_check():
     if engine is None:
         raise HTTPException(
